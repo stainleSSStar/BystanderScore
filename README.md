@@ -57,6 +57,10 @@ GearScoreLite 3x04 lowers the score of items without an enchant. Versions 3x03 a
 
 The average item level treats an heirloom in the off hand like any other item, where GearScoreLite counts it as 0.
 
+## Changes in 1.0.1
+
+- The item list of a player wearing heirlooms opens again when you hover a row in the window.
+
 ## Tests
 
 ```

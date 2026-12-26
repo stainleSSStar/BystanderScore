@@ -1,4 +1,4 @@
-BystanderScore 1.0.0 - WoW 3.3.5a
+BystanderScore 1.0.1 - WoW 3.3.5a
 
 INSTALL
 Copy the BystanderScore folder to <WoW>\Interface\AddOns\ and restart the game.

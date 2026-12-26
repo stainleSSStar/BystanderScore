@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: |cffc8c8c8Bystander|r|cffff3333Score|r
 ## Notes: GearScore of players and items, same numbers as GearScoreLite. Lightweight, with a group list.
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: BystanderScoreDB
 
 Score.lua

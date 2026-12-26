@@ -10,6 +10,7 @@ local MAX_SEEN = 200            -- longest "Seen Players" list
 local floor, max, min = math.floor, math.max, math.min
 local sort, tinsert = table.sort, table.insert
 local GREY = { r = 0.45, g = 0.45, b = 0.48 }
+local HEIRLOOM = { r = 0.9, g = 0.8, b = 0.5 }    -- the 3.3.5a colour table ends at artifacts
 
 local db, win, menu
 local rows = {}
@@ -362,7 +363,7 @@ local function rowEnter(self)
                 local score, raw, item = nil, nil, nil
                 if links[slot] then score, raw, item = ns.ItemScore(links[slot]) end
                 if item then
-                    local q = ITEM_QUALITY_COLORS[item.quality]
+                    local q = ITEM_QUALITY_COLORS[item.quality] or HEIRLOOM
                     local mark = ""
                     if item.enchantable and score ~= raw then mark, bare = " |cffff3333*|r", bare + 1 end
                     tip:AddDoubleLine((links[slot]:match("%[(.-)%]") or SLOT_NAMES[slot]) .. mark,

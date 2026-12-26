@@ -119,6 +119,17 @@ DELAY = true ns.Remove("Ann") ns.Remove("Bob") local a, b = count("Ann"), count(
 local row for _, r in ipairs(ns.rows) do if r.shown and r.entry.name == "Ann" then row = r end end
 row.scripts.OnEnter(row) assert(tip:find("^GearScore")) assert(tip:find("^Item 1")) row.scripts.OnLeave(row)
 row.scripts.OnClick(row, "LeftButton") eq(OPENED[#OPENED], "party1")
+-- heirlooms and legendary items: the item list opens and shows them all
+do
+    local saved = UNITS.party1.gear
+    UNITS.party1.gear = { [1] = link(1, 1), [13] = link(21), [16] = link(16, 1) }
+    ns.Rescan("Ann") step(5)
+    row.scripts.OnEnter(row) assert(tip.shown)
+    local _, trinket, n = tip:find("^Item 21") eq(trinket, "136 (1)")
+    local c = _G["GameTooltipTextLeft" .. n].tcol eq(c[1], 0.9) eq(c[2], 0.8) eq(c[3], 0.5)
+    assert(tip:find("^Item 16") and tip:find("^Item 1$") and tip:find("^Last read"))
+    row.scripts.OnLeave(row) UNITS.party1.gear = saved ns.Rescan("Ann") step(5)
+end
 MOUSEOVERMENU = true row.scripts.OnClick(row, "RightButton") assert(ns.menu.shown)
 ns.menu.items[3].scripts.OnClick(ns.menu.items[3]) assert(SENT[1]:find("^PARTY:Ann: GearScore %d+, item level 277"))
 SENT = {} SlashCmdList.BYSTANDERSCORE("report") eq(ns.menu.items[1].label.text, "Party") ns.menu.items[1].scripts.OnClick(ns.menu.items[1])

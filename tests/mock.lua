@@ -141,7 +141,8 @@ function openInspect(u) -- Blizzard_InspectUI loads on demand
  if not InspectFrame then InspectFrame=CreateFrame("Frame","InspectFrame",UIParent) InspectPaperDollFrame=CreateFrame("Frame","InspectPaperDollFrame",InspectFrame) InspectModelFrame=CreateFrame("Frame","InspectModelFrame",InspectPaperDollFrame) end
  NotifyInspect(u) InspectFrame.unit=u InspectFrame.shown=true end
 LOCALIZED_CLASS_NAMES_MALE={MAGE="Mage",HUNTER="Hunter",PRIEST="Priest",WARRIOR="Warrior",DEATHKNIGHT="Death Knight",ROGUE="Rogue",DRUID="Druid"}
-ITEM_QUALITY_COLORS={} for i=0,7 do ITEM_QUALITY_COLORS[i]={r=.5,g=.5,b=1} end
+ITEM_QUALITY_COLORS={} for i=-1,6 do -- like FrameXML 3.3.5a: no entry for heirlooms (7)
+ ITEM_QUALITY_COLORS[i]={r=.5,g=.5,b=1} end
 WorldFrame={}
 function GetMouseFocus() return FOCUSFRAME end
 function IsAddOnLoaded(n) return ADDONS[n] end
