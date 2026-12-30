@@ -1,4 +1,4 @@
-BystanderScore 1.0.1 - WoW 3.3.5a
+BystanderScore 1.1.0 - WoW 3.3.5a
 
 INSTALL
 Copy the BystanderScore folder to <WoW>\Interface\AddOns\ and restart the game.
@@ -10,6 +10,14 @@ Hover a player or an item to see the GearScore and item level.
 GearScore: ...    the gear is still loading, the line fills in by itself
 ~5210             some items could not be read, the real score is higher
 (2h ago)          remembered score, the player cannot be inspected right now
+
+TALENTS
+Healer: Holy   14/57/0      role, name of the build and points in the trees
+The window shows T, H or D (tank, healer, dps) and the points before the score.
+A second talent group is listed under the items of a player.
+Talents of others arrive with the inspect, so stay in range for a moment.
+Death knights and feral druids count as tanks when they took tank talents.
+Turn it off with "Show talents and role" in the options.
 
 WINDOW
 Arrows        Group / Seen Players (last 7 days)

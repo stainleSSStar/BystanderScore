@@ -30,12 +30,7 @@ local SLOT_NAMES = { "Head", "Neck", "Shoulder", "Shirt", "Chest", "Waist", "Leg
 ---------------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------------
-local function skin(f, a)
-    f:SetBackdrop({ bgFile = FLAT, edgeFile = FLAT, edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-    f:SetBackdropColor(0, 0, 0, a)
-    f:SetBackdropBorderColor(0.22, 0.22, 0.24, 1)
-end
+local function skin(f, a) ns.Metal.Skin(f, a) end
 
 local function text(parent, size, justify)
     local t = parent:CreateFontString(nil, "OVERLAY")
@@ -116,9 +111,20 @@ local function drawRow(row, i, e, best)
     row.bar:SetVertexColor(c.r, c.g, c.b, dim and 0.45 or 0.9)
     row.left:SetText(i .. ". " .. e.name)
     row.right:SetText(scoreText(e))
+    local spec = db.spec and e.rec and e.rec.spec
+    row.icon:SetTexture(nil)                    -- a missing file would keep the icon of the previous player
+    if spec then
+        local h = ns.ROLE_COLORS[spec.role]
+        row.icon:SetTexture(spec.icon)
+        row.spec:SetText(("|cff%02x%02x%02x%s|r %s"):format(h[1] * 255, h[2] * 255, h[3] * 255, spec.role:sub(1, 1):upper(), ns.SpecPoints(spec)))
+    else
+        row.spec:SetText("")
+    end
+    row.left:SetPoint("LEFT", spec and 18 or 4, 0)
     local shade = dim and 0.6 or 1
     row.left:SetTextColor(shade, shade, shade)
     row.right:SetTextColor(shade, shade, shade)
+    row.spec:SetTextColor(shade, shade, shade)
     row:Show()
 end
 
@@ -236,7 +242,7 @@ local function openMenu(title, build)
         if item.checked == nil then
             b.box:Hide()
         else
-            if item.checked then b.box:SetTexture(1, 0.25, 0.25, 1) else b.box:SetTexture(0.28, 0.28, 0.3, 1) end
+            ns.Metal.Box(b.box, item.checked)
             b.box:Show()
         end
         b:Show()
@@ -272,6 +278,7 @@ local function openOptions()
             toggle("Show item level", "level"),
             toggle("Compare with your score", "compare"),
             toggle("Lower score without enchants", "enchant", ns.UpdateBadges),
+            toggle("Show talents and role", "spec"),
             toggle("Score on character window", "paperdoll", ns.UpdateBadges),
             toggle("Scan group members", "autoScan"),
             toggle("Lock window", "locked"),
@@ -324,7 +331,8 @@ local function openRowMenu(name)
         local rec, channel = ns.Get(name), groupChannel()
         if rec and channel then
             items[#items + 1] = { text = "Report to group", func = function()
-                SendChatMessage(("%s: GearScore %d, item level %d"):format(name, ns.Points(rec), rec.l), channel)
+                local spec = db.spec and rec.spec and (", %s %s"):format(ns.SpecName(rec.spec, rec.c), ns.SpecPoints(rec.spec)) or ""
+                SendChatMessage(("%s: GearScore %d, item level %d%s"):format(name, ns.Points(rec), rec.l, spec), channel)
             end }
         end
         if rec and name ~= ns.Me() then
@@ -356,6 +364,13 @@ local function rowEnter(self)
     if rec then
         local r, g, b = ns.Color(points(e))
         tip:AddDoubleLine("GearScore: " .. (rec.p and "~" or "") .. points(e), "iLevel " .. rec.l, r, g, b, 1, 1, 1)
+        local spec = db.spec and rec.spec
+        if spec then
+            tip:AddDoubleLine(ns.SpecTitle(spec, class), ns.SpecPoints(spec), 1, 1, 1, 1, 1, 1)
+            if spec.off then
+                tip:AddDoubleLine("Second: " .. ns.SpecTitle(spec.off, class), ns.SpecPoints(spec.off), 0.6, 0.6, 0.6, 0.6, 0.6, 0.6)
+            end
+        end
         local links = not samples and ns.Links(e.name)
         if links then
             local bare = 0
@@ -411,9 +426,16 @@ function createRow(i)
     r.hover:Hide()
     r.right = text(r, 12, "RIGHT")
     r.right:SetPoint("RIGHT", -4, 0)
+    r.spec = text(r, 11, "RIGHT")
+    r.spec:SetPoint("RIGHT", r.right, "LEFT", -6, 0)
+    r.icon = r:CreateTexture(nil, "OVERLAY")
+    r.icon:SetPoint("LEFT", 2, 0)
+    r.icon:SetWidth(13)
+    r.icon:SetHeight(13)
+    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.left = text(r, 12)
     r.left:SetPoint("LEFT", 4, 0)
-    r.left:SetPoint("RIGHT", r.right, "LEFT", -4, 0)
+    r.left:SetPoint("RIGHT", r.spec, "LEFT", -4, 0)
     r.left:SetHeight(ROW_H - 2)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r:SetScript("OnClick", rowClick)
@@ -507,8 +529,7 @@ local function createWindow()
     head:SetPoint("TOPLEFT", 1, -1)
     head:SetPoint("TOPRIGHT", -1, -1)
     head:SetHeight(TITLE_H - 1)
-    head:SetTexture(FLAT)
-    head:SetGradientAlpha("VERTICAL", 0.05, 0.05, 0.06, 1, 0.19, 0.19, 0.21, 1)
+    ns.Metal.Head(head, win)
     win.title = text(win, 13)
     win.title:SetPoint("TOPLEFT", 6, -4)
     win.empty = text(win, 12)
@@ -620,10 +641,14 @@ end
 ---------------------------------------------------------------------------
 local function test()
     samples = {}
-    for i, s in ipairs({ { "Testknight", "DEATHKNIGHT", 6120, 268 }, { "Testmage", "MAGE", 5874, 262 },
-        { "Testpriest", "PRIEST", 5410, 249 }, { "Testhunter", "HUNTER", 4935, 236 }, { "Testrogue", "ROGUE", 3180, 200 },
-        { "Testdruid", "DRUID" } }) do
-        local rec = s[3] and { s = s[3], r = s[3], l = s[4], c = s[2], t = time() }
+    for i, s in ipairs({ { "Testknight", "DEATHKNIGHT", 6120, 268, { 53, 10, 8, name = "Blood", role = "tank", icon = "Spell_Deathknight_BloodPresence" } },
+        { "Testmage", "MAGE", 5874, 262, { 20, 51, 0, name = "Fire", role = "dps", icon = "Spell_Fire_FlameBolt" } },
+        { "Testpriest", "PRIEST", 5410, 249, { 14, 57, 0, name = "Holy", role = "healer", icon = "Spell_Holy_HolyBolt" } },
+        { "Testhunter", "HUNTER", 4935, 236, { 7, 57, 7, name = "Marksmanship", role = "dps", icon = "Ability_Marksmanship" } },
+        { "Testrogue", "ROGUE", 3180, 200 }, { "Testdruid", "DRUID" } }) do
+        local spec = s[5]
+        if spec then spec.icon = "Interface\\Icons\\" .. spec.icon end
+        local rec = s[3] and { s = s[3], r = s[3], l = s[4], c = s[2], t = time(), spec = spec }
         samples[i] = { name = s[1], class = s[2], rec = rec }
     end
     ns.Print("showing 6 test players. The arrows on the window bring your list back.")

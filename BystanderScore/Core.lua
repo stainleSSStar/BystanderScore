@@ -18,20 +18,21 @@ local RETRY = 15                -- after a failed group scan
 local KEEP_DAYS = 7             -- how long scores are remembered
 
 ns.defaults = {
-    shown = true, locked = false, players = true, items = true, level = true, compare = false, enchant = true,
+    shown = true, locked = false, players = true, items = true, level = true, compare = false, enchant = true, spec = true,
     autoScan = true, paperdoll = true, minimap = true, minimapAngle = 180, rows = 10, scale = 1, width = 230,
 }
 
 function ns.Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff3333BystanderScore:|r " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cffff2a2aBystander|r|cffffb02eScore|r: " .. msg)
 end
 
 ---------------------------------------------------------------------------
 -- Records. store = saved: { s = score, r = score without the enchant penalty,
--- l = item level, c = class, t = time, p = some items were not readable }
+-- l = item level, c = class, t = time, p = some items were not readable, spec = talents, see Spec.lua }
 ---------------------------------------------------------------------------
 local db, store, me
-local session = {}              -- name -> { links = gear, seen = GetTime() of the last read, retry = ... }
+local session = {}              -- name -> { links = gear, seen = GetTime() of the last read, retry = ..., spec = talents,
+                                --   blank = how many readings in a row came without talents }
 
 local function fullName(unit)
     local name, realm = UnitName(unit)
@@ -112,7 +113,16 @@ local function save(name, class, links, partial)
         return                          -- half a set never replaces a full reading
     end
     rec.s, rec.r, rec.l, rec.c, rec.t, rec.p = score, raw, level, class, time(), partial or nil
+    if s.spec then rec.spec = s.spec end
     s.links, s.seen = links, GetTime()
+    ns.dirty = true
+    return true
+end
+
+local function saveSpec(name, spec)
+    if not spec then return end
+    sessionOf(name).spec = spec             -- talents can arrive before the gear
+    if store[name] then store[name].spec = spec end
     ns.dirty = true
     return true
 end
@@ -137,6 +147,7 @@ local function readOwn(now)
     end
     if next(links) == nil then store[me] = nil end          -- wearing nothing
     save(me, class, links, missing > 0)
+    saveSpec(me, ns.ReadSpec(class, false))
     ns.dirty = true
     if ns.OnScore then ns.OnScore(me) end
 end
@@ -177,6 +188,7 @@ end
 local watch                     -- the player whose gear is on its way
 local lastRequest = -99
 local hoverName                 -- hovered player waiting for a free slot
+local sent = {}                 -- requests without an answer yet, oldest first: { guid, time }
 
 local function inspectOpen()
     return InspectFrame and InspectFrame:IsShown() or Examiner and Examiner:IsShown()
@@ -185,7 +197,9 @@ end
 local function finish(ok)
     local w = watch
     watch = nil
-    if not ok then sessionOf(w.name).retry = GetTime() + RETRY end
+    local s = sessionOf(w.name)
+    if not ok then s.retry = GetTime() + RETRY end
+    s.blank = w.spec and 0 or (s.blank or 0) + 1
     if ns.OnScore then ns.OnScore(w.name) end
 end
 
@@ -214,8 +228,25 @@ local function onNotify(unit)
     lastRequest = GetTime()
     local _, class = UnitClass(unit)
     watch = { unit = unit, name = name, guid = UnitGUID(unit), class = class, asked = {}, ends = lastRequest + WAIT }
+    sent[#sent + 1] = { watch.guid, lastRequest }
 end
 hooksecurefunc("NotifyInspect", onNotify)
+
+-- INSPECT_TALENT_READY does not name the player. Answers come in the order of the requests, so talents
+-- are taken only when the oldest open request is the one for the watched player.
+local function onTalents()
+    local now = GetTime()
+    while sent[1] and now - sent[1][2] >= WAIT do table.remove(sent, 1) end
+    local first = table.remove(sent, 1)
+    if not watch then return end
+    if first and first[1] == watch.guid then
+        local spec = ns.ReadSpec(watch.class, true)
+        saveSpec(watch.name, spec)
+        watch.spec = spec ~= false
+    end
+    readWatch()
+    if watch and watch.read then finish(true) end               -- all there, free for the next one
+end
 
 local function reachable(unit)
     return UnitIsConnected(unit) and UnitIsVisible(unit) and CanInspect(unit) and CheckInteractDistance(unit, 1)
@@ -247,7 +278,7 @@ end
 
 function ns.Rescan(name)
     for n, s in pairs(session) do
-        if not name or n == name then s.seen, s.retry = nil, nil end
+        if not name or n == name then s.seen, s.retry, s.blank = nil, nil, nil end
     end
     ns.UpdateOwn()
 end
@@ -259,7 +290,8 @@ local function scanGroup(now)
         if name ~= me then
             local s = session[name]
             local seen = s and s.seen or 0
-            if (seen == 0 or now - seen > GROUP_RESCAN) and now >= (s and s.retry or 0)
+            local blank = s and s.blank or 0            -- no talents: ask again sooner, but not forever
+            if (seen == 0 or now - seen > (blank > 0 and blank < 4 and RETRY or GROUP_RESCAN)) and now >= (s and s.retry or 0)
                 and (not oldest or seen < oldest) and reachable(unit) then
                 best, oldest = unit, seen
             end
@@ -297,7 +329,8 @@ end
 
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED",
-    "INSPECT_TALENT_READY", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_NAME_UPDATE" }) do
+    "INSPECT_TALENT_READY", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_NAME_UPDATE", "PLAYER_TALENT_UPDATE",
+    "ACTIVE_TALENT_GROUP_CHANGED" }) do
     f:RegisterEvent(e)
 end
 f:SetScript("OnEvent", function(_, event, unit)
@@ -306,15 +339,15 @@ f:SetScript("OnEvent", function(_, event, unit)
     elseif not store then
         return
     elseif event == "INSPECT_TALENT_READY" then
-        if watch then readWatch() end
-        if watch and watch.read then finish(true) end           -- all there, free for the next one
+        onTalents()
     elseif event == "UNIT_INVENTORY_CHANGED" then
         if unit == "player" then
             ns.UpdateOwn()
         elseif watch and unit and UnitGUID(unit) == watch.guid then
             readWatch()
         end
-    elseif event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
+    elseif event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_TALENT_UPDATE"
+        or event == "ACTIVE_TALENT_GROUP_CHANGED" then
         ns.UpdateOwn()
     else
         ns.dirty = true

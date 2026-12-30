@@ -5,7 +5,7 @@ local floor, abs = math.floor, math.abs
 local LABEL = "GearScore: "
 
 local db
-local hover                     -- player shown in GameTooltip: { name, guid, line, compare }
+local hover                     -- player shown in GameTooltip: { name, guid, line, spec, compare }
 
 ---------------------------------------------------------------------------
 -- Players
@@ -62,6 +62,10 @@ end
 
 local function write()
     hover.line = put(hover.line, texts(hover.name))
+    local rec = ns.Get(hover.name)
+    if db.spec and rec and rec.spec then
+        hover.spec = put(hover.spec, ns.SpecTitle(rec.spec, rec.c), ns.SpecPoints(rec.spec), 1, 1, 1)
+    end
     local left, right, r, g, b = compareTexts(hover.name)
     if left then hover.compare = put(hover.compare, left, right, r, g, b) end
 end

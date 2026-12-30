@@ -23,6 +23,7 @@ If you use **Code -> Download ZIP**, copy only the inner [BystanderScore](Bystan
 ## Features
 
 - **Tooltips:** GearScore and item level of players and items, HunterScore for hunters, optional comparison with your own score.
+- **Talents:** points in the trees (33/2/20), the name of the build and the role: healer, tank or dps. In tooltips, in the window and in the report.
 - **Window:** your group sorted by score with the average, and players seen in the last 7 days.
 - **Item list:** hover a row to see the score of every item and missing enchants.
 - **Character and inspect window:** the score on the model, like GearScoreLite.
@@ -57,6 +58,12 @@ GearScoreLite 3x04 lowers the score of items without an enchant. Versions 3x03 a
 
 The average item level treats an heirloom in the off hand like any other item, where GearScoreLite counts it as 0.
 
+## Changes in 1.1.0
+
+- Talents of inspected players: points, build name and role, including the second talent group.
+- New window look: dark steel with a red edge, shared by all Bystander addons.
+- The name in the AddOns list is red and gold.
+
 ## Changes in 1.0.1
 
 - The item list of a player wearing heirlooms opens again when you hover a row in the window.
@@ -64,8 +71,9 @@ The average item level treats an heirloom in the off hand like any other item, w
 ## Tests
 
 ```
-pip install lupa
+pip install lupa pillow numpy
 python tests/run.py
+python tools/preview.py
 ```
 
 The expected scores in `tests/test.lua` were produced by GearScoreLite 3x04. The formula is by Mirrikat45.

@@ -169,3 +169,18 @@ function GetInventoryItemTexture(u,s) return gear(u,s) and "icon" end
 ITEMCALLS=0
 function GetItemInfo(l) ITEMCALLS=ITEMCALLS+1 local i=type(l)=="number" and l or id(l) local x=ITEMS[i] if not x or LOADED[i] then return end return "Item "..i,link(i),x[1],x[2],80,"","",1,x[3],"tex" end
 time=function() return 1700000000+math.floor(NOW) end
+-- talents, like the 3.3.5a client: an inspect answer comes after a moment, in the order of the requests,
+-- and INSPECT_TALENT_READY does not say whose it is. TALENTS[guid]={active=1,{14,57,0,ranks={["Blade Barrier"]=5}},{...}}
+TALENTS={} ANSWERS={} INSPECTTALENTS=false SILENT=false
+TREES={PRIEST={"Discipline","Holy","Shadow"},DEATHKNIGHT={"Blood","Frost","Unholy"},DRUID={"Balance","Feral Combat","Restoration"},MAGE={"Arcane","Fire","Frost"},HUNTER={"Beast Mastery","Marksmanship","Survival"}}
+SPELLNAMES={[49182]="Blade Barrier",[49042]="Toughness",[55129]="Anticipation",[57873]="Protector of the Pack"}
+function GetSpellInfo(id) return SPELLNAMES[id] end
+local function classOf(guid) for _,u in pairs(UNITS) do if u[1]==guid then return u[3] end end end
+local function talents(inspect) if inspect then return INSPECTTALENTS and TALENTS[INSPECTTALENTS[1]],INSPECTTALENTS and INSPECTTALENTS[2] end return TALENTS.ME,classOf("ME") end
+function GetActiveTalentGroup(inspect,pet) assert(type(inspect)=="boolean" and pet==false) local t=talents(inspect) return t and t.active or 1 end
+function GetNumTalentGroups(inspect) local t=talents(inspect) return t and #t or 1 end
+function GetTalentTabInfo(tab,inspect,pet,group) local t,class=talents(inspect) if not class then return end local g=t and t[group] return TREES[class][tab],"icon"..tab,g and g[tab] or 0,(class..TREES[class][tab]):gsub(" ",""),0 end
+function GetNumTalents(tab) return tab==1 and 4 or 0 end
+function GetTalentInfo(tab,i,inspect,pet,group) local n=({"Blade Barrier","Toughness","Anticipation","Protector of the Pack"})[i] local t=talents(inspect) return n,"ic",1,1,t and t[group].ranks and t[group].ranks[n] or 0,5 end
+do local ask=NotifyInspect function NotifyInspect(u) ask(u) if not SILENT and not DELAY then ANSWERS[#ANSWERS+1]={NOW+0.1,UNITS[u][1],UNITS[u][3]} end end
+local st=step function step(t) for _=1,math.floor(t/0.05+0.5) do while ANSWERS[1] and NOW>=ANSWERS[1][1] do local a=table.remove(ANSWERS,1) INSPECTTALENTS={a[2],a[3]} fire("INSPECT_TALENT_READY") end st(0.05) end end end

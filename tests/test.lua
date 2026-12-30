@@ -99,6 +99,30 @@ step(5) UNITS.target = player("T1", "Target", "HUNTER") openInspect("target") st
 local hunter = real(set, "HUNTER") eq(ns.Points(ns.Get("Target")), hunter) eq(InspectPaperDollFrame.kids[2].value.text, tostring(hunter))
 step(20) UNITS.mouseover = player("X2", "Other") local n2 = #NOTIFIED tip:SetUnit("mouseover") eq(tip.n, 1) step(3) eq(#NOTIFIED, n2) InspectFrame.shown = false
 
+-- talents: points, name of the build, role, second set
+local function build(guid, name, class, talents) TALENTS[guid] = talents step(5) UNITS.mouseover = player(guid, name, class) tip:SetUnit("mouseover") step(0.3) local rec = ns.Get(name) return rec and rec.spec end
+do
+    local spec = build("S1", "Healer", "PRIEST", { active = 1, { 14, 57, 0 }, { 13, 0, 58 } })
+    eq(ns.SpecPoints(spec), "14/57/0") eq(spec.role, "healer") eq(spec.name, "Holy") eq(spec.icon, "icon2") eq(spec.off.role, "dps") eq(ns.SpecPoints(spec.off), "13/0/58")
+    local l, r = tip:find("^Holy Priest") assert(l:find("%(healer%)")) eq(r, "14/57/0") eq(tip.n, 3)
+    eq(build("S2", "Shadow", "PRIEST", { active = 2, { 14, 57, 0 }, { 13, 0, 58 } }).role, "dps", "the active set counts")
+    eq(build("S3", "Deathtank", "DEATHKNIGHT", { active = 1, { 53, 10, 8, ranks = { ["Blade Barrier"] = 5, Anticipation = 5 } } }).role, "tank")
+    eq(build("S4", "Deathdps", "DEATHKNIGHT", { active = 1, { 0, 17, 54, ranks = { ["Blade Barrier"] = 5, Toughness = 1 } } }).role, "dps")
+    eq(build("S5", "Bear", "DRUID", { active = 1, { 0, 60, 11, ranks = { ["Protector of the Pack"] = 3 } } }).role, "tank")
+    eq(build("S6", "Cat", "DRUID", { active = 1, { 0, 55, 16 } }).role, "dps") eq(build("S7", "Tree", "DRUID", { active = 1, { 18, 0, 53 } }).role, "healer")
+    eq(build("S8", "Fresh", "PRIEST", { active = 1, { 0, 0, 0 } }), nil, "no points spent") eq(tip.n, 2)
+    -- switched off
+    ns.db.spec = false step(20) UNITS.mouseover = player("S1", "Healer", "PRIEST") tip:SetUnit("mouseover") eq(tip.n, 2) ns.db.spec = true
+    -- two requests under way: the first answer belongs to the first player, not to the one hovered now
+    step(5) SILENT = true TALENTS.Q1, TALENTS.Q2 = { active = 1, { 57, 14, 0 } }, { active = 1, { 0, 13, 58 } }
+    UNITS.mouseover = player("Q1", "Early", "PRIEST") tip:SetUnit("mouseover") step(0.6) UNITS.mouseover = player("Q2", "Late", "PRIEST") tip:SetUnit("mouseover")
+    INSPECTTALENTS = { "Q1", "PRIEST" } fire("INSPECT_TALENT_READY") eq(ns.Get("Late").spec, nil, "talents of another player")
+    -- an answer after its time ran out is recognised by the class
+    step(5) UNITS.mouseover = player("Q3", "Wrong", "MAGE") tip:SetUnit("mouseover") INSPECTTALENTS = { "Q1", "PRIEST" } fire("INSPECT_TALENT_READY") eq(ns.Get("Wrong").spec, nil) SILENT = false step(5)
+    -- your own talents, also after switching
+    TALENTS.ME = { active = 1, { 57, 14, 0 }, { 18, 0, 53 } } fire("PLAYER_TALENT_UPDATE") step(0.5) eq(ns.Get("Me").spec.name, "Arcane") TALENTS.ME.active = 2 fire("ACTIVE_TALENT_GROUP_CHANGED") step(0.5) eq(ns.Get("Me").spec.name, "Frost")
+end
+
 -- items in tooltips
 UNITS.mouseover = nil tip:SetItem(link(1)) eq(tip.n, 2, "one line even when the event fires twice")
 eq((tip:find("^GearScore")), "GearScore: " .. want[1][1]) tip:SetItem(link(23)) eq(tip.n, 1)
@@ -115,6 +139,9 @@ step(60) eq(count("Ann"), 1) step(300) eq(count("Ann"), 2, "rescanned after five
 assert(ns.win.title.text:find("^Group .*avg"))
 -- a failing member does not block the others
 DELAY = true ns.Remove("Ann") ns.Remove("Bob") local a, b = count("Ann"), count("Bob") step(9) assert(count("Ann") > a and count("Bob") > b) DELAY = false step(20) assert(ns.Get("Ann") and ns.Get("Bob"))
+-- talents in the window; the icon of the previous player does not stay on a reused row
+TALENTS.P1 = { active = 1, { 14, 57, 0 }, { 13, 0, 58 } } ns.Rescan("Ann") step(5)
+do local n = 0 for _, r in ipairs(ns.rows) do if r.shown and r.entry.name == "Ann" then n = n + 1 eq(r.icon.tex, "icon2") assert(r.spec.text:find("H|r 14/57/0")) r.scripts.OnEnter(r) assert(tip:find("^Holy Priest") and tip:find("^Second: Shadow Priest")) r.scripts.OnLeave(r) elseif r.shown and r.entry.name == "Bob" then n = n + 1 eq(r.icon.tex, nil) eq(r.spec.text, "") end end eq(n, 2) end
 -- row tooltip, clicks, menu, report
 local row for _, r in ipairs(ns.rows) do if r.shown and r.entry.name == "Ann" then row = r end end
 row.scripts.OnEnter(row) assert(tip:find("^GearScore")) assert(tip:find("^Item 1")) row.scripts.OnLeave(row)
@@ -131,7 +158,7 @@ do
     row.scripts.OnLeave(row) UNITS.party1.gear = saved ns.Rescan("Ann") step(5)
 end
 MOUSEOVERMENU = true row.scripts.OnClick(row, "RightButton") assert(ns.menu.shown)
-ns.menu.items[3].scripts.OnClick(ns.menu.items[3]) assert(SENT[1]:find("^PARTY:Ann: GearScore %d+, item level 277"))
+ns.menu.items[3].scripts.OnClick(ns.menu.items[3]) assert(SENT[1]:find("^PARTY:Ann: GearScore %d+, item level 277, Holy Priest 14/57/0"))
 SENT = {} SlashCmdList.BYSTANDERSCORE("report") eq(ns.menu.items[1].label.text, "Party") ns.menu.items[1].scripts.OnClick(ns.menu.items[1])
 eq(#SENT, 2) assert(SENT[1]:find("%(3 of 4 players%)")) assert(SENT[2]:find("1%. ") and SENT[2]:find("Ann"))
 -- a full raid stays within the chat limits (the mock checks length) and a few lines
@@ -139,7 +166,7 @@ RAID = 25 for i = 1, 25 do UNITS["raid" .. i] = i == 25 and UNITS.player or play
 SENT = {} SlashCmdList.BYSTANDERSCORE("report") ns.menu.items[1].scripts.OnClick(ns.menu.items[1]) assert(#SENT <= 7 and SENT[1]:find("^RAID:"), #SENT)
 eq(#shownRows(), 10) ns.win.scripts.OnMouseWheel(ns.win, -1) eq(ns.rows[1].left.text:sub(1, 2), "2.") RAID = 0
 -- options: every switch works both ways; the enchant switch changes shown scores at once
-SlashCmdList.BYSTANDERSCORE("options") for k = 1, 11 do for _ = 1, 2 do ns.menu.items[k].scripts.OnClick(ns.menu.items[k]) end end
+SlashCmdList.BYSTANDERSCORE("options") for k = 1, 12 do for _ = 1, 2 do ns.menu.items[k].scripts.OnClick(ns.menu.items[k]) end end
 ns.menu.items[5].scripts.OnClick(ns.menu.items[5]) eq(ns.Points(ns.Get("Me")), mageRaw) eq(badge.value.text, tostring(mageRaw)) assert(mageRaw > mage)
 tip:SetItem(link(1)) eq((tip:find("^GearScore")), "GearScore: " .. want[1][2]) ns.menu.items[5].scripts.OnClick(ns.menu.items[5])
 ns.db.compare = true UNITS.mouseover = player("G1", "Quick", "MAGE", { [1] = link(1, 1) }) step(20) tip:SetUnit("mouseover") assert(tip:find("^Your score: " .. mage))
