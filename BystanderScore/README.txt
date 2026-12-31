@@ -35,6 +35,5 @@ COMMANDS
 /bscore   /bscore scan   /bscore report   /bscore options   /bscore clear
 /bscore test   /bscore reset (window position)
 /gs works too when GearScoreLite is disabled.
-
 WINDOW THEMES
-Options > Theme cycles the classic steel look and five neon themes: Cyan, Pink, Lime, Violet, Amber.
+Options > Theme cycles 46 window themes: classic steel and red, 25 neon themes and 20 cyber themes.
