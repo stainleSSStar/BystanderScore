@@ -77,3 +77,9 @@ python tools/preview.py
 ```
 
 The expected scores in `tests/test.lua` were produced by GearScoreLite 3x04. The formula is by Mirrikat45.
+
+## Window themes
+
+Options now include **Theme**. Clicking cycles between the classic steel-and-red look and
+five neon themes: Cyan, Pink, Lime, Violet and Amber. The theme changes window plates,
+frames, title bars, buttons, check boxes and the chat prefix color; the choice is saved.

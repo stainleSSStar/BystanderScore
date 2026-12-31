@@ -19,11 +19,11 @@ local KEEP_DAYS = 7             -- how long scores are remembered
 
 ns.defaults = {
     shown = true, locked = false, players = true, items = true, level = true, compare = false, enchant = true, spec = true,
-    autoScan = true, paperdoll = true, minimap = true, minimapAngle = 180, rows = 10, scale = 1, width = 230,
+    autoScan = true, paperdoll = true, minimap = true, minimapAngle = 180, rows = 10, scale = 1, width = 230, theme = "classic",
 }
 
 function ns.Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff2a2aBystander|r|cffffb02eScore|r: " .. msg)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff" .. ns.Metal.Hex() .. "Bystander|r|cff" .. ns.Metal.Hex(true) .. "Score|r: " .. msg)
 end
 
 ---------------------------------------------------------------------------
@@ -310,6 +310,7 @@ local function login()
         if db[k] == nil then db[k] = v end
     end
     ns.db = db
+    ns.Metal.UseTheme(db)
     me = UnitName("player")
     db.realms = db.realms or {}
     local realm = GetRealmName()

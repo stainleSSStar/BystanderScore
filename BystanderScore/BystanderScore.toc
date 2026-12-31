@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: |cffff2a2aBystander|r|cffffb02eScore|r
 ## Notes: GearScore of players and items, same numbers as GearScoreLite. Shows talents and role: healer, tank or dps.
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: BystanderScoreDB
 
 Metal.lua

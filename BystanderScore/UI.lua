@@ -283,6 +283,7 @@ local function openOptions()
             toggle("Scan group members", "autoScan"),
             toggle("Lock window", "locked"),
             toggle("Minimap button", "minimap", ns.UpdateMinimap),
+            { text = "Theme: " .. ns.Metal.ThemeName(), keep = true, func = function() ns.Metal.NextTheme(db) end },
             { text = "Rows: " .. db.rows, keep = true, func = function()
                 db.rows = ({ [5] = 10, [10] = 15, [15] = 25, [25] = 40 })[db.rows] or 5
             end },
