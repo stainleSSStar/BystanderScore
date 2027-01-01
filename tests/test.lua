@@ -158,12 +158,11 @@ do
     row.scripts.OnLeave(row) UNITS.party1.gear = saved ns.Rescan("Ann") step(5)
 end
 MOUSEOVERMENU = true row.scripts.OnClick(row, "RightButton") assert(ns.menu.shown)
-ns.menu.items[3].scripts.OnClick(ns.menu.items[3]) assert(SENT[1]:find("^PARTY:Ann: GearScore %d+, item level 277, Holy Priest 14/57/0"))
+ns.menu.items[3].scripts.OnClick(ns.menu.items[3]) assert(SENT[1]:find("^PARTY:Ann %- HEALER %- 14/57/0 H %- %d+$"))
 SENT = {} SlashCmdList.BYSTANDERSCORE("report") eq(ns.menu.items[1].label.text, "Party") ns.menu.items[1].scripts.OnClick(ns.menu.items[1])
-eq(#SENT, 2) assert(SENT[1]:find("%(3 of 4 players%)")) assert(SENT[2]:find("1%. ") and SENT[2]:find("Ann"))
--- a full raid stays within the chat limits (the mock checks length) and a few lines
+step(4) eq(#SENT, 3) assert(SENT[1]:find("^PARTY:Bob %- %? %- %?/%?/%? %? %- %d+$")) assert(SENT[2]:find("^PARTY:Me %- DPS %- 18/0/53 D %- %d+$")) assert(SENT[3]:find("Ann %- HEALER %- 14/57/0 H"))
 RAID = 25 for i = 1, 25 do UNITS["raid" .. i] = i == 25 and UNITS.player or player("R" .. i, "Raidmember" .. i) ns.Store()["Raidmember" .. i] = { s = 5000 + i, r = 5100, l = 250, c = "MAGE", t = time() } end
-SENT = {} SlashCmdList.BYSTANDERSCORE("report") ns.menu.items[1].scripts.OnClick(ns.menu.items[1]) assert(#SENT <= 7 and SENT[1]:find("^RAID:"), #SENT)
+SENT = {} SlashCmdList.BYSTANDERSCORE("report") ns.menu.items[1].scripts.OnClick(ns.menu.items[1]) step(27) eq(#SENT, 25) for _, message in ipairs(SENT) do assert(message:find("^RAID:.* %- .* %- .* %- ~?%d+$") and not message:find(", ")) end
 eq(#shownRows(), 10) ns.win.scripts.OnMouseWheel(ns.win, -1) eq(ns.rows[1].left.text:sub(1, 2), "2.") RAID = 0
 -- options: every switch works both ways; the enchant switch changes shown scores at once
 SlashCmdList.BYSTANDERSCORE("options") for k = 1, 12 do for _ = 1, 2 do ns.menu.items[k].scripts.OnClick(ns.menu.items[k]) end end
@@ -173,7 +172,7 @@ ns.db.compare = true UNITS.mouseover = player("G1", "Quick", "MAGE", { [1] = lin
 ns.menu.items[1].scripts.OnClick(ns.menu.items[1]) tip:SetUnit("mouseover") if not ns.db.players then eq(tip.n, 1) end ns.menu:Hide()
 -- commands
 for _, c in ipairs({ "test", "scan", "reset", "nonsense", "", "" }) do SlashCmdList.BYSTANDERSCORE(c) step(0.5) end
-SlashCmdList.BYSTANDERSCORE("test") eq(#shownRows(), 6) SENT = {} SlashCmdList.BYSTANDERSCORE("report") ns.menu.items[1].scripts.OnClick(ns.menu.items[1])
+SlashCmdList.BYSTANDERSCORE("test") eq(#shownRows(), 6) SENT = {} SlashCmdList.BYSTANDERSCORE("report") ns.menu.items[1].scripts.OnClick(ns.menu.items[1]) step(4)
 for _, s in ipairs(SENT) do assert(not s:find("Test"), "test players are not reported") end
 SlashCmdList.BYSTANDERSCORE("clear") PARTY = 0 UNITS = { player = UNITS.player } step(2) local left = 0 for _ in pairs(ns.Store()) do left = left + 1 end eq(left, 1)
 -- saved scores older than a week are dropped, GearScoreLite is pointed out

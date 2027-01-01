@@ -1,4 +1,4 @@
-BystanderScore 1.1.0 - WoW 3.3.5a
+BystanderScore 1.3.1 - WoW 3.3.5a
 
 INSTALL
 Copy the BystanderScore folder to <WoW>\Interface\AddOns\ and restart the game.
@@ -17,7 +17,8 @@ The window shows T, H or D (tank, healer, dps) and the points before the score.
 A second talent group is listed under the items of a player.
 Talents of others arrive with the inspect, so stay in range for a moment.
 Death knights and feral druids count as tanks when they took tank talents.
-Turn it off with "Show talents and role" in the options.
+Hide it in tooltips and the window with "Show talents and role" in the options.
+Reports always include known talents and role.
 
 WINDOW
 Arrows        Group / Seen Players (last 7 days)
@@ -30,6 +31,18 @@ SCORE
 Same numbers as GearScoreLite 3x04, which lowers the score of items without an
 enchant. Some other versions do not. If you want their numbers, turn off
 "Lower score without enchants" in the options.
+
+REPORT
+Click Report, enter "Limit (0 = all)", then choose Say for /say or another channel.
+The limit accepts 0-40 and is saved. Enter confirms it; Escape restores it.
+It starts at position #1 in the group list, regardless of scrolling.
+One player per message, for example:
+Bystander - DPS - 25/0/0 D - 1560
+Role comes from the last read active build: DPS/D, HEALER/H, TANK/T.
+Unknown talents: ? - ?/?/? ?. Incomplete gear keeps ~ before the score.
+Players without a score are skipped. No average header or item level is sent.
+Messages are sent one second apart. Starting a new report replaces pending lines.
+The row menu's "Report to group" uses the same format for one player.
 
 COMMANDS
 /bscore   /bscore scan   /bscore report   /bscore options   /bscore clear

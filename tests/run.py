@@ -37,4 +37,5 @@ def start():
 
 
 if __name__ == "__main__":
-    start().execute((TESTS / "test.lua").read_text())
+    for name in ("test.lua", "report.lua"):
+        start().execute((TESTS / name).read_text())

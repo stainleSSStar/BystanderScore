@@ -44,6 +44,7 @@ function M:SetTexCoord(...) self.tc={...} end
 function M:SetVertexColor(...) self.vc={...} end
 function M:SetGradientAlpha(...) self.grad={...} end
 function M:SetFont(f,s) assert(s) self.font=s end
+function M:SetNumeric(on) assert(self.kind=="EditBox") self.numeric=on end
 function M:SetText(t) if self.kind=="Font" then assert(self.font,"Font not set") end self.text=t and tostring(t) end
 function M:SetTextColor(...) self.tcol={...} end
 function M:SetJustifyH(j) self.j=j end

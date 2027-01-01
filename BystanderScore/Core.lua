@@ -19,7 +19,7 @@ local KEEP_DAYS = 7             -- how long scores are remembered
 
 ns.defaults = {
     shown = true, locked = false, players = true, items = true, level = true, compare = false, enchant = true, spec = true,
-    autoScan = true, paperdoll = true, minimap = true, minimapAngle = 180, rows = 10, scale = 1, width = 230, theme = "classic",
+    autoScan = true, paperdoll = true, minimap = true, minimapAngle = 180, rows = 10, scale = 1, width = 230, theme = "classic", reportLimit = 0,
 }
 
 function ns.Print(msg)

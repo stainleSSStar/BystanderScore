@@ -27,7 +27,7 @@ If you use **Code -> Download ZIP**, copy only the inner [BystanderScore](Bystan
 - **Window:** your group sorted by score with the average, and players seen in the last 7 days.
 - **Item list:** hover a row to see the score of every item and missing enchants.
 - **Character and inspect window:** the score on the model, like GearScoreLite.
-- **Report:** group scores to say, party, raid, battleground or guild, several players per line.
+- **Report:** one player per line to say, party, raid, battleground or guild: `Bystander - DPS - 25/0/0 D - 1560`. Enter a limit to report the first N positions in the group list, starting at #1; `0` reports everyone.
 
 ## Commands
 
@@ -58,6 +58,22 @@ GearScoreLite 3x04 lowers the score of items without an enchant. Versions 3x03 a
 
 The average item level treats an heirloom in the off hand like any other item, where GearScoreLite counts it as 0.
 
+## Reports
+
+![Report menu with a player limit](docs/report.png)
+
+Click **Report** (or `/bscore report`), enter **Limit (0 = all)** and choose **Say** for `/say`, or another channel. Enter confirms the limit without sending; choosing a channel also saves it. Escape restores the saved value. The limit accepts whole numbers from 0 to 40 and is remembered between sessions.
+
+Each line has `Nickname - Role - XX/YY/ZZ D/H/T - GearScore`. Roles are inferred from the last read active talent build: `DPS` / `D`, `HEALER` / `H`, `TANK` / `T`. Missing talent data appears as `? - ?/?/? ?`; an incomplete gear reading keeps the `~` before its score. The report includes known talents even when their display in tooltips and the window is disabled.
+
+The list is ordered by GearScore, with names breaking ties. A limit of 5 means positions 1-5, even after scrolling; players without a score are skipped. There is no average header or item level in the report. Messages are sent one second apart, also with the window hidden. Starting another report replaces any lines still waiting to be sent. Right-clicking a row and choosing **Report to group** uses the same format for that player.
+
+## Changes in 1.3.1
+
+- Detailed reports with one player per line, active talent points and `D/H/T` role markers.
+- A saved 0-40 player limit in the Report menu, always starting at position #1.
+- Paced reporting for full 40-player raids, with the same format in every channel and the row menu.
+
 ## Changes in 1.1.0
 
 - Talents of inspected players: points, build name and role, including the second talent group.
@@ -74,6 +90,7 @@ The average item level treats an heirloom in the off hand like any other item, w
 pip install lupa pillow numpy
 python tests/run.py
 python tools/preview.py
+python tools/preview.py --report
 ```
 
 The expected scores in `tests/test.lua` were produced by GearScoreLite 3x04. The formula is by Mirrikat45.

@@ -175,26 +175,64 @@ end
 ---------------------------------------------------------------------------
 -- Report
 ---------------------------------------------------------------------------
--- Several players per line, so a full raid takes a few lines and not 25.
+local REPORT_ROLES = { dps = { "DPS", "D" }, healer = { "HEALER", "H" }, tank = { "TANK", "T" } }
+local reportSender
+
+local function readReportLimit()
+    local limit = db.reportLimit
+    if menu.reportLimit:IsShown() then limit = tonumber(menu.reportLimit:GetText()) end
+    if type(limit) ~= "number" or limit ~= floor(limit) or limit < 0 or limit > MAX_ROWS then
+        ns.Print("Report limit must be a whole number from 0 to 40 (0 = all).")
+        return
+    end
+    db.reportLimit = limit
+    return limit
+end
+
+local function reportLine(name, rec)
+    local spec = rec.spec
+    local role = spec and REPORT_ROLES[spec.role]
+    return ("%s - %s - %s %s - %s%d"):format(name, role and role[1] or "?", spec and ns.SpecPoints(spec) or "?/?/?",
+        role and role[2] or "?", rec.p and "~" or "", ns.Points(rec))
+end
+
+local function sendNextReport()
+    if not reportSender.lines or GetTime() < (reportSender.at or 0) then return end
+    SendChatMessage(reportSender.lines[reportSender.index], reportSender.channel)
+    reportSender.index = reportSender.index + 1
+    reportSender.at = GetTime() + 1
+    if reportSender.index > #reportSender.lines then
+        reportSender.lines = nil
+        reportSender:Hide()
+    end
+end
+
+local function sendReport(lines, channel)
+    if not reportSender then
+        reportSender = CreateFrame("Frame", nil, UIParent)
+        reportSender:SetScript("OnUpdate", sendNextReport)
+    end
+    reportSender.lines, reportSender.index, reportSender.channel = lines, 1, channel
+    reportSender:Show()
+    sendNextReport()
+end
+
 local function report(channel)
+    local limit = readReportLimit()
+    if not limit then return end
     view, samples = "group", nil
     rebuild()
-    local avg, n = average()
-    if n == 0 then ns.Print("no scores to report yet.") return end
-    local line = ("BystanderScore: average %d (%d of %d players)"):format(avg, n, #list)
-    SendChatMessage(line, channel)
-    line = nil
-    for i, e in ipairs(list) do
-        if e.rec then
-            local part = ("%d. %s %s"):format(i, e.name, scoreText(e))
-            if line and #line + #part > 200 then
-                SendChatMessage(line, channel)
-                line = nil
-            end
-            line = line and line .. ", " .. part or part
-        end
+    local lines = {}
+    for index = 1, limit > 0 and min(limit, #list) or #list do
+        local entry = list[index]
+        if entry.rec then lines[#lines + 1] = reportLine(entry.name, entry.rec) end
     end
-    if line then SendChatMessage(line, channel) end
+    if #lines == 0 then
+        if reportSender then reportSender.lines = nil reportSender:Hide() end
+        ns.Print("no scores to report yet.")
+        return
+    end
+    sendReport(lines, channel)
     refresh()
 end
 
@@ -211,6 +249,9 @@ end
 -- Menu
 ---------------------------------------------------------------------------
 local function openMenu(title, build)
+    menu.reportLimit:Hide()
+    menu.reportLimit:ClearFocus()
+    menu.reportLimitLabel:Hide()
     menu.build = build
     menu.title:SetText(title)
     local items = build()
@@ -309,6 +350,14 @@ local function openReport()
         if IsInGuild() then items[#items + 1] = { text = "Guild", func = function() report("GUILD") end } end
         return items
     end)
+    local height = menu:GetHeight()
+    menu:SetWidth(max(190, menu:GetWidth()))
+    menu:SetHeight(height + 28)
+    menu.reportLimitLabel:SetPoint("TOPLEFT", 8, -height - 7)
+    menu.reportLimitLabel:Show()
+    menu.reportLimit:SetPoint("TOPRIGHT", -8, -height - 3)
+    menu.reportLimit:SetText(tostring(db.reportLimit))
+    menu.reportLimit:Show()
 end
 
 local function inspectPlayer(name)
@@ -332,8 +381,7 @@ local function openRowMenu(name)
         local rec, channel = ns.Get(name), groupChannel()
         if rec and channel then
             items[#items + 1] = { text = "Report to group", func = function()
-                local spec = db.spec and rec.spec and (", %s %s"):format(ns.SpecName(rec.spec, rec.c), ns.SpecPoints(rec.spec)) or ""
-                SendChatMessage(("%s: GearScore %d, item level %d%s"):format(name, ns.Points(rec), rec.l, spec), channel)
+                sendReport({ reportLine(name, rec) }, channel)
             end }
         end
         if rec and name ~= ns.Me() then
@@ -576,11 +624,35 @@ local function createMenu()
     menu.title = text(menu, 13)
     menu.title:SetPoint("TOPLEFT", 7, -5)
     menu.title:SetTextColor(1, 0.3, 0.3)
+    menu.reportLimitLabel = text(menu, 12)
+    menu.reportLimitLabel:SetText("Limit (0 = all):")
+    menu.reportLimitLabel:Hide()
+    local input = CreateFrame("EditBox", nil, menu)
+    menu.reportLimit = input
+    input:SetFont(FONT, 12)
+    input:SetWidth(42)
+    input:SetHeight(20)
+    input:SetAutoFocus(false)
+    input:SetNumeric(true)
+    input:SetMaxLetters(2)
+    input:SetTextInsets(5, 5, 0, 0)
+    skin(input, 0.95)
+    input:SetScript("OnEditFocusGained", function(self) self.editing = true end)
+    input:SetScript("OnEditFocusLost", function(self) self.editing = nil end)
+    input:SetScript("OnEnterPressed", function(self)
+        if readReportLimit() then self:ClearFocus() end
+    end)
+    input:SetScript("OnEscapePressed", function(self)
+        self:SetText(tostring(db.reportLimit))
+        self:ClearFocus()
+    end)
+    input:Hide()
     menu:SetScript("OnUpdate", function(self, elapsed)
-        if MouseIsOver(self) then self.away = 0 return end
+        if MouseIsOver(self) or input.editing then self.away = 0 return end
         self.away = self.away + elapsed
         if self.away > 1.5 then self:Hide() end
     end)
+    menu:SetScript("OnHide", function() input:ClearFocus() end)
     tinsert(UISpecialFrames, "BystanderScoreMenu")
 end
 
