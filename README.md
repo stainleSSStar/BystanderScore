@@ -1,5 +1,13 @@
 # BystanderScore
 
+## Shared prism window themes
+
+Three matching window themes are available in all eight Bystander addons: **Pryzmat: Aurora**, **Pryzmat: Orbity**, **Pryzmat: Fala**. They use rounded multicolor frames, smooth glass panels and matching configuration menus, buttons, inputs and checkboxes.
+
+Choose **Theme** in `/bscore options -> Theme`. The first three clicks after the classic theme select Aurora, Orbity and Fala. There are now 49 window themes; existing choices remain available. Each addon saves its own choice, so select the same name in each to match the suite. Restart the game after replacing the addon folder to load the new textures.
+
+[Preview of all three window themes](docs/prism-windows.png). These previews are rendered from the addon outside the game. Existing gameplay tests and `python tests/test_prism_windows.py` validate the implementation; appearance in the real client still needs checking. `python tools/preview_prism_windows.py` refreshes the preview.
+
 Lightweight GearScore addon for **World of Warcraft 3.3.5a** (build 12340). Same numbers as GearScoreLite, with a group list in the style of [BystanderRec](https://github.com/stainleSSStar/BystanderRec) and [BystanderSpy](https://github.com/stainleSSStar/BystanderSpy).
 
 **[Download the latest release](https://github.com/stainleSSStar/BystanderScore/releases/latest)** / [Usage](BystanderScore/README.txt) / [Lua code](BystanderScore)
@@ -97,7 +105,7 @@ The expected scores in `tests/test.lua` were produced by GearScoreLite 3x04. The
 
 ## Window themes
 
-Options include **Theme**. Clicking cycles through 46 window themes: the classic steel-and-red look,
+Options include **Theme**. Clicking cycles through 49 window themes: the classic steel-and-red look,
 25 neon themes (Cyan, Pink, Lime, Violet, Amber, Ice, Magenta, Emerald, Turquoise, Lavender,
 Sun, Flame and more) and 20 cyber themes (Matrix, Terminal, Glitch, Hologram, VHS, Laser, Chrome,
 Neon Noir, Firewall, Darknet, Binary, Arcade, Synthesis, Netrunner, Quantum, Virus, Protocol,
