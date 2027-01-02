@@ -155,6 +155,8 @@ function InspectUnit(u) OPENED[#OPENED+1]=u end
 function UnitIsPlayer(u) return UNITS[u] and not UNITS[u].npc and 1 or nil end
 function UnitIsUnit(a,b) return UNITS[a] and UNITS[b] and UNITS[a][1]==UNITS[b][1] end
 function UnitIsConnected(u) return UNITS[u] and not UNITS[u].offline end
+function UnitGroupRolesAssigned(u) local r=UNITS[u] and UNITS[u].role return r=="tank",r=="healer",r=="dps" end
+function GetPartyAssignment(a,u) return a=="MAINTANK" and UNITS[u] and UNITS[u].mt or nil end
 function UnitIsVisible(u) return UNITS[u] and not UNITS[u].far end
 function CanInspect(u) return UNITS[u] and not UNITS[u].npc and not UnitIsUnit(u,"player") and not UNITS[u].enemy end
 function CheckInteractDistance(u) return UNITS[u] and not UNITS[u].far end

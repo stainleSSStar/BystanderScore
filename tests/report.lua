@@ -36,6 +36,24 @@ eq(SENT[2], "SAY:Healer - HEALER - 14/57/0 H - 2500")
 eq(SENT[3], "SAY:Bystander - DPS - 25/0/0 D - 1560")
 eq(SENT[4], "SAY:Unknown - ? - ?/?/? ? - 1200")
 for index = 2, #sentAt do assert(sentAt[index] - sentAt[index - 1] >= 1) end
+-- assigned RDF / group roles override talent-based role in the role column
+UNITS.party1.role, UNITS.party2.role, UNITS.party3.role = "healer", "tank", "healer"
+UNITS.player.role = "dps"
+ns.Store().Healer = record(2500, "dps", 0, 13, 58)
+ns.Store().Tank = record(3500, "dps", 57, 14, 0)
+SENT = {} report("Say") step(5)
+eq(#SENT, 4)
+eq(SENT[1], "SAY:Tank - TANK - 57/14/0 D - 3500")
+eq(SENT[2], "SAY:Healer - HEALER - 0/13/58 D - 2500")
+eq(SENT[3], "SAY:Bystander - DPS - 25/0/0 D - 1560")
+eq(SENT[4], "SAY:Unknown - HEALER - ?/?/? ? - 1200")
+UNITS.party1.role, UNITS.party2.role, UNITS.party3.role, UNITS.player.role = nil, nil, nil, nil
+UNITS.party2.mt = true
+SENT = {} report("Say") step(5)
+eq(SENT[1], "SAY:Tank - TANK - 57/14/0 D - 3500")
+UNITS.party2.mt = nil
+ns.Store().Healer = record(2500, "healer", 14, 57, 0)
+ns.Store().Tank = record(3500, "tank", 5, 8, 58)
 ns.db.spec, ns.db.enchant = false, false
 ns.Store().Bystander.p = true
 ns.win:Hide()

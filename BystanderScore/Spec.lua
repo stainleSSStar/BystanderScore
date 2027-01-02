@@ -58,6 +58,29 @@ function ns.ReadSpec(class, inspect)
     return spec
 end
 
+-- Assigned group role (Random Dungeon Finder / party / raid), or nil when none is set.
+-- In 3.3.5a UnitGroupRolesAssigned returns three booleans: isTank, isHealer, isDamage.
+function ns.GroupRole(unit)
+    if not unit then return end
+    if UnitGroupRolesAssigned then
+        local tank, healer, damage = UnitGroupRolesAssigned(unit)
+        if type(tank) == "string" then
+            if tank == "TANK" then return "tank" end
+            if tank == "HEALER" then return "healer" end
+            if tank == "DAMAGER" then return "dps" end
+        elseif tank then
+            return "tank"
+        elseif healer then
+            return "healer"
+        elseif damage then
+            return "dps"
+        end
+    end
+    if GetPartyAssignment and GetPartyAssignment("MAINTANK", unit) then
+        return "tank"
+    end
+end
+
 function ns.SpecPoints(spec) return spec[1] .. "/" .. spec[2] .. "/" .. spec[3] end
 
 function ns.SpecName(spec, class)

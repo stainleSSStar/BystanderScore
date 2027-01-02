@@ -189,11 +189,13 @@ local function readReportLimit()
     return limit
 end
 
-local function reportLine(name, rec)
+local function reportLine(name, rec, unit)
     local spec = rec.spec
-    local role = spec and REPORT_ROLES[spec.role]
+    local groupRole = ns.GroupRole(unit or ns.UnitOf(name))
+    local role = REPORT_ROLES[groupRole or spec and spec.role]
+    local specRole = spec and REPORT_ROLES[spec.role]
     return ("%s - %s - %s %s - %s%d"):format(name, role and role[1] or "?", spec and ns.SpecPoints(spec) or "?/?/?",
-        role and role[2] or "?", rec.p and "~" or "", ns.Points(rec))
+        specRole and specRole[2] or "?", rec.p and "~" or "", ns.Points(rec))
 end
 
 local function sendNextReport()
@@ -225,7 +227,7 @@ local function report(channel)
     local lines = {}
     for index = 1, limit > 0 and min(limit, #list) or #list do
         local entry = list[index]
-        if entry.rec then lines[#lines + 1] = reportLine(entry.name, entry.rec) end
+        if entry.rec then lines[#lines + 1] = reportLine(entry.name, entry.rec, entry.unit) end
     end
     if #lines == 0 then
         if reportSender then reportSender.lines = nil reportSender:Hide() end
@@ -381,7 +383,7 @@ local function openRowMenu(name)
         local rec, channel = ns.Get(name), groupChannel()
         if rec and channel then
             items[#items + 1] = { text = "Report to group", func = function()
-                sendReport({ reportLine(name, rec) }, channel)
+                sendReport({ reportLine(name, rec, ns.UnitOf(name)) }, channel)
             end }
         end
         if rec and name ~= ns.Me() then

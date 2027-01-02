@@ -72,7 +72,7 @@ The average item level treats an heirloom in the off hand like any other item, w
 
 Click **Report** (or `/bscore report`), enter **Limit (0 = all)** and choose **Say** for `/say`, or another channel. Enter confirms the limit without sending; choosing a channel also saves it. Escape restores the saved value. The limit accepts whole numbers from 0 to 40 and is remembered between sessions.
 
-Each line has `Nickname - Role - XX/YY/ZZ D/H/T - GearScore`. Roles are inferred from the last read active talent build: `DPS` / `D`, `HEALER` / `H`, `TANK` / `T`. Missing talent data appears as `? - ?/?/? ?`; an incomplete gear reading keeps the `~` before its score. The report includes known talents even when their display in tooltips and the window is disabled.
+Each line has `Nickname - Role - XX/YY/ZZ D/H/T - GearScore`. `Role` uses the player's assigned group role (e.g. Random Dungeon Finder Tank/Healer/DPS or raid Main Tank) when set, falling back to the last read active talent build (`DPS`, `HEALER`, `TANK`). The `D/H/T` marker next to the talent points shows the role of the active talent build itself. Missing talent data appears as `?/?/? ?`; an incomplete gear reading keeps the `~` before its score. The report includes known talents even when their display in tooltips and the window is disabled.
 
 The list is ordered by GearScore, with names breaking ties. A limit of 5 means positions 1-5, even after scrolling; players without a score are skipped. There is no average header or item level in the report. Messages are sent one second apart, also with the window hidden. Starting another report replaces any lines still waiting to be sent. Right-clicking a row and choosing **Report to group** uses the same format for that player.
 
